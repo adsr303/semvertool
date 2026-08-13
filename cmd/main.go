@@ -8,6 +8,7 @@ import (
 	"strings"
 
 	"github.com/adsr303/semvertool/internal/semver"
+	"github.com/spf13/cobra"
 )
 
 var (
@@ -246,37 +247,91 @@ func sortCmd(args []string) int {
 }
 
 func main() {
-	if len(os.Args) < 2 {
-		usageAndExit(2)
+	root := &cobra.Command{
+		Use:   "semvertool",
+		Short: "compare, validate, increment, and sort semantic versions",
+		Run: func(cmd *cobra.Command, args []string) {
+			cmd.Help()
+		},
 	}
-	args := parseGlobalFlags(os.Args[1:])
-	if len(args) == 0 {
-		usageAndExit(2)
-	}
-	cmd := args[0]
-	cmdArgs := args[1:]
-	// enforce mutual exclusive prefix flags
-	if stripPref && addPref {
-		if !quiet {
-			fmt.Fprintln(os.Stderr, "--strip-prefix and --add-prefix are mutually exclusive")
+	// persistent/global flags
+	root.PersistentFlags().BoolVarP(&quiet, "quiet", "q", false, "suppress non-result output")
+	root.PersistentFlags().BoolVar(&stripPref, "strip-prefix", false, "strip 'v' prefix when parsing/printing")
+	root.PersistentFlags().BoolVar(&addPref, "add-prefix", false, "add 'v' prefix when printing")
+
+	// compare ops
+	for _, op := range []string{"eq", "ne", "lt", "le", "gt", "ge"} {
+		op := op
+		c := &cobra.Command{
+			Use:   op + " <v1> <v2>",
+			Short: "compare two versions",
+			Args:  cobra.ExactArgs(2),
+			Run: func(cmd *cobra.Command, args []string) {
+				if stripPref && addPref {
+					if !quiet {
+						fmt.Fprintln(os.Stderr, "--strip-prefix and --add-prefix are mutually exclusive")
+					}
+					os.Exit(2)
+				}
+				code := compareCmd(op, args)
+				os.Exit(code)
+			},
 		}
+		root.AddCommand(c)
+	}
+
+	// valid command
+	root.AddCommand(&cobra.Command{
+		Use:   "valid <versions...>",
+		Short: "validate one or more versions",
+		Args:  cobra.MinimumNArgs(1),
+		Run: func(cmd *cobra.Command, args []string) {
+			if stripPref && addPref {
+				if !quiet {
+					fmt.Fprintln(os.Stderr, "--strip-prefix and --add-prefix are mutually exclusive")
+				}
+				os.Exit(2)
+			}
+			os.Exit(validCmd(args))
+		},
+	})
+
+	// inc command
+	incCmdCobra := &cobra.Command{
+		Use:   "inc [--patch|--minor|--major] <version>",
+		Short: "increment a version",
+		Args:  cobra.ExactArgs(1),
+		Run: func(cmd *cobra.Command, args []string) {
+			if stripPref && addPref {
+				if !quiet {
+					fmt.Fprintln(os.Stderr, "--strip-prefix and --add-prefix are mutually exclusive")
+				}
+				os.Exit(2)
+			}
+			os.Exit(incCmd(args))
+		},
+	}
+	// inc flags are handled by the existing incCmd's flag parsing, so no flags here
+	root.AddCommand(incCmdCobra)
+
+	// sort command
+	root.AddCommand(&cobra.Command{
+		Use:   "sort [versions...]",
+		Short: "sort versions (stdin or args)",
+		Args:  cobra.ArbitraryArgs,
+		Run: func(cmd *cobra.Command, args []string) {
+			if stripPref && addPref {
+				if !quiet {
+					fmt.Fprintln(os.Stderr, "--strip-prefix and --add-prefix are mutually exclusive")
+				}
+				os.Exit(2)
+			}
+			os.Exit(sortCmd(args))
+		},
+	})
+
+	if err := root.Execute(); err != nil {
+		// cobra already prints errors; map to exit code 2
 		os.Exit(2)
 	}
-	var code int
-	switch cmd {
-	case "eq", "ne", "lt", "le", "gt", "ge":
-		code = compareCmd(cmd, cmdArgs)
-	case "valid":
-		code = validCmd(cmdArgs)
-	case "inc":
-		code = incCmd(cmdArgs)
-	case "sort":
-		code = sortCmd(cmdArgs)
-	default:
-		if !quiet {
-			fmt.Fprintln(os.Stderr, "unknown command:", cmd)
-		}
-		code = 2
-	}
-	os.Exit(code)
 }
