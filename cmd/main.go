@@ -18,11 +18,6 @@ var (
 	versionMod = "v"
 )
 
-func usageAndExit(code int) {
-	fmt.Fprintln(os.Stderr, "Usage: semvertool <command> [options] <args>")
-	os.Exit(code)
-}
-
 func normalizeInput(s string) string {
 	if stripPref && strings.HasPrefix(s, versionMod) {
 		return s[len(versionMod):]
@@ -31,50 +26,6 @@ func normalizeInput(s string) string {
 		return versionMod + s
 	}
 	return s
-}
-
-func printHelp() {
-	fmt.Println("semvertool — compare, validate, increment, and sort semantic versions")
-	fmt.Println()
-	fmt.Println("Usage: semvertool [options] <command> [args]")
-	fmt.Println()
-	fmt.Println("Commands:")
-	fmt.Println("  eq ne lt le gt ge    compare two versions")
-	fmt.Println("  valid                validate one or more versions")
-	fmt.Println("  inc                  increment a version (--major, --minor, --patch)")
-	fmt.Println("  sort                 sort versions (stdin or args)")
-	fmt.Println()
-	fmt.Println("Global options:")
-	fmt.Println("  -q, --quiet          suppress non-result output")
-	fmt.Println("  --strip-prefix       strip 'v' prefix when parsing/printing")
-	fmt.Println("  --add-prefix         add 'v' prefix when printing")
-	fmt.Println("  -h, --help           show this help message")
-}
-
-func parseGlobalFlags(args []string) []string {
-	rest := []string{}
-	i := 0
-	for i < len(args) {
-		s := args[i]
-		switch s {
-		case "-q", "--quiet":
-			quiet = true
-			i++
-		case "--strip-prefix":
-			stripPref = true
-			i++
-		case "--add-prefix":
-			addPref = true
-			i++
-		case "-h", "--help":
-			printHelp()
-			os.Exit(ExitOK)
-		default:
-			rest = append(rest, args[i:]...)
-			return rest
-		}
-	}
-	return rest
 }
 
 func compareCmd(op string, args []string) int {
