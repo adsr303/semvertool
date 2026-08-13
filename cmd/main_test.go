@@ -5,6 +5,8 @@ import (
 	"os"
 	"strings"
 	"testing"
+
+	"github.com/spf13/cobra"
 )
 
 func captureStdout(f func()) string {
@@ -17,6 +19,35 @@ func captureStdout(f func()) string {
 	buf.ReadFrom(r)
 	os.Stdout = old
 	return buf.String()
+}
+
+// runRoot executes the CLI root with provided args and returns the integer exit code
+func runRoot(args []string) int {
+	root := &cobra.Command{
+		Use:   "semvertool",
+		Short: "compare, validate, increment, and sort semantic versions",
+		Run: func(cmd *cobra.Command, args []string) {
+			cmd.Help()
+		},
+	}
+	root.PersistentFlags().BoolVarP(&quiet, "quiet", "q", quiet, "suppress non-result output")
+	root.PersistentFlags().BoolVar(&stripPref, "strip-prefix", stripPref, "strip 'v' prefix when parsing/printing")
+	root.PersistentFlags().BoolVar(&addPref, "add-prefix", addPref, "add 'v' prefix when printing")
+
+	registerCompareCommands(root)
+	registerValidCommand(root)
+	registerIncCommand(root)
+	registerSortCommand(root)
+
+	root.SetArgs(args)
+	err := root.Execute()
+	if err == nil {
+		return ExitOK
+	}
+	if ee, ok := err.(exitError); ok {
+		return ee.code
+	}
+	return ExitBadArgs
 }
 
 func TestCompareCommands(t *testing.T) {
@@ -42,7 +73,7 @@ func TestValidCommand(t *testing.T) {
 
 func TestIncCommand(t *testing.T) {
 	out := captureStdout(func() {
-		if code := incCmd([]string{"--patch", "1.2.3"}); code != 0 {
+		if code := runRoot([]string{"inc", "--patch", "1.2.3"}); code != 0 {
 			t.Fatalf("inc patch failed: %d", code)
 		}
 	})
@@ -50,7 +81,7 @@ func TestIncCommand(t *testing.T) {
 		t.Fatalf("inc patch output: %s", out)
 	}
 	out = captureStdout(func() {
-		if code := incCmd([]string{"--minor", "1.2.3"}); code != 0 {
+		if code := runRoot([]string{"inc", "--minor", "1.2.3"}); code != 0 {
 			t.Fatalf("inc minor failed: %d", code)
 		}
 	})
@@ -58,7 +89,7 @@ func TestIncCommand(t *testing.T) {
 		t.Fatalf("inc minor output: %s", out)
 	}
 	out = captureStdout(func() {
-		if code := incCmd([]string{"--major", "1.2.3"}); code != 0 {
+		if code := runRoot([]string{"inc", "--major", "1.2.3"}); code != 0 {
 			t.Fatalf("inc major failed: %d", code)
 		}
 	})
@@ -83,7 +114,7 @@ func TestPrefixFlagsAffectOutput(t *testing.T) {
 	// test add-prefix
 	addPref = true
 	out := captureStdout(func() {
-		if code := incCmd([]string{"--patch", "1.2.3"}); code != 0 {
+		if code := runRoot([]string{"inc", "--patch", "1.2.3"}); code != 0 {
 			t.Fatalf("inc with add-prefix failed: %d", code)
 		}
 	})
@@ -94,7 +125,7 @@ func TestPrefixFlagsAffectOutput(t *testing.T) {
 	// test strip-prefix on output
 	stripPref = true
 	out = captureStdout(func() {
-		if code := incCmd([]string{"--patch", "v1.2.3"}); code != 0 {
+		if code := runRoot([]string{"inc", "--patch", "v1.2.3"}); code != 0 {
 			t.Fatalf("inc with strip-prefix failed: %d", code)
 		}
 	})

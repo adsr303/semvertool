@@ -2,7 +2,6 @@ package main
 
 import (
 	"bufio"
-	"flag"
 	"fmt"
 	"os"
 	"strings"
@@ -97,57 +96,6 @@ func validCmd(args []string) int {
 	return ExitOK
 }
 
-func incCmd(args []string) int {
-	fs := flag.NewFlagSet("inc", flag.ContinueOnError)
-	patch := fs.Bool("patch", false, "increment patch (default)")
-	minor := fs.Bool("minor", false, "increment minor")
-	major := fs.Bool("major", false, "increment major")
-	_ = fs.Parse(args)
-	rest := fs.Args()
-	if len(rest) != 1 {
-		if !quiet {
-			fmt.Fprintln(os.Stderr, "inc: require a single version argument")
-		}
-		return ExitBadArgs
-	}
-	if (*patch && *minor) || (*patch && *major) || (*minor && *major) {
-		if !quiet {
-			fmt.Fprintln(os.Stderr, "inc: flags --patch, --minor and --major are mutually exclusive")
-		}
-		return ExitBadArgs
-	}
-	// default to patch if none set
-	if !*patch && !*minor && !*major {
-		*patch = true
-	}
-	vstr := normalizeInput(rest[0])
-	v, err := semver.Parse(vstr)
-	if err != nil {
-		if !quiet {
-			fmt.Fprintln(os.Stderr, "invalid semver:", vstr)
-		}
-		return ExitInvalidSemver
-	}
-	if *major {
-		v.IncMajor()
-	}
-	if *minor {
-		v.IncMinor()
-	}
-	if *patch {
-		v.IncPatch()
-	}
-	out := v.String()
-	if stripPref && strings.HasPrefix(out, versionMod) {
-		out = out[len(versionMod):]
-	}
-	if addPref && !strings.HasPrefix(out, versionMod) {
-		out = versionMod + out
-	}
-	fmt.Println(out)
-	return ExitOK
-}
-
 func sortCmd(args []string) int {
 	vals := []string{}
 	if len(args) > 0 {
@@ -217,7 +165,16 @@ func main() {
 	registerSortCommand(root)
 
 	if err := root.Execute(); err != nil {
+		// if command returned an exitError, honor its code
+		if ee, ok := err.(exitError); ok {
+			os.Exit(ee.code)
+		}
 		// cobra already prints errors; map to exit code 2
 		os.Exit(ExitBadArgs)
 	}
 }
+
+// exitError allows RunE to signal an integer exit code without exiting the process
+type exitError struct{ code int }
+
+func (e exitError) Error() string { return fmt.Sprintf("exit %d", e.code) }
