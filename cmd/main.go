@@ -68,7 +68,7 @@ func parseGlobalFlags(args []string) []string {
 			i++
 		case "-h", "--help":
 			printHelp()
-			os.Exit(0)
+			os.Exit(ExitOK)
 		default:
 			rest = append(rest, args[i:]...)
 			return rest
@@ -82,7 +82,7 @@ func compareCmd(op string, args []string) int {
 		if !quiet {
 			fmt.Fprintln(os.Stderr, "compare: require two version arguments")
 		}
-		return 2
+		return ExitBadArgs
 	}
 	v1s := normalizeInput(args[0])
 	v2s := normalizeInput(args[1])
@@ -91,14 +91,14 @@ func compareCmd(op string, args []string) int {
 		if !quiet {
 			fmt.Fprintln(os.Stderr, "invalid semver:", args[0])
 		}
-		return 3
+		return ExitInvalidSemver
 	}
 	v2, err := semver.Parse(v2s)
 	if err != nil {
 		if !quiet {
 			fmt.Fprintln(os.Stderr, "invalid semver:", args[1])
 		}
-		return 3
+		return ExitInvalidSemver
 	}
 	cmp := v1.Compare(v2)
 	var ok bool
@@ -119,12 +119,12 @@ func compareCmd(op string, args []string) int {
 		if !quiet {
 			fmt.Fprintln(os.Stderr, "unknown compare op")
 		}
-		return 2
+		return ExitBadArgs
 	}
 	if ok {
-		return 0
+		return ExitOK
 	}
-	return 1
+	return ExitFalse
 }
 
 func validCmd(args []string) int {
@@ -132,7 +132,7 @@ func validCmd(args []string) int {
 		if !quiet {
 			fmt.Fprintln(os.Stderr, "valid: require at least one version")
 		}
-		return 2
+		return ExitBadArgs
 	}
 	for _, s := range args {
 		s = normalizeInput(s)
@@ -140,10 +140,10 @@ func validCmd(args []string) int {
 			if !quiet {
 				fmt.Fprintln(os.Stderr, "invalid semver:", s)
 			}
-			return 1
+			return ExitFalse
 		}
 	}
-	return 0
+	return ExitOK
 }
 
 func incCmd(args []string) int {
@@ -157,13 +157,13 @@ func incCmd(args []string) int {
 		if !quiet {
 			fmt.Fprintln(os.Stderr, "inc: require a single version argument")
 		}
-		return 2
+		return ExitBadArgs
 	}
 	if (*patch && *minor) || (*patch && *major) || (*minor && *major) {
 		if !quiet {
 			fmt.Fprintln(os.Stderr, "inc: flags --patch, --minor and --major are mutually exclusive")
 		}
-		return 2
+		return ExitBadArgs
 	}
 	// default to patch if none set
 	if !*patch && !*minor && !*major {
@@ -175,7 +175,7 @@ func incCmd(args []string) int {
 		if !quiet {
 			fmt.Fprintln(os.Stderr, "invalid semver:", vstr)
 		}
-		return 3
+		return ExitInvalidSemver
 	}
 	if *major {
 		v.IncMajor()
@@ -194,7 +194,7 @@ func incCmd(args []string) int {
 		out = versionMod + out
 	}
 	fmt.Println(out)
-	return 0
+	return ExitOK
 }
 
 func sortCmd(args []string) int {
@@ -207,7 +207,7 @@ func sortCmd(args []string) int {
 			if !quiet {
 				fmt.Fprintln(os.Stderr, "sort: no args and no stdin provided")
 			}
-			return 2
+			return ExitBadArgs
 		}
 		s := bufio.NewScanner(os.Stdin)
 		for s.Scan() {
@@ -217,7 +217,7 @@ func sortCmd(args []string) int {
 			if !quiet {
 				fmt.Fprintln(os.Stderr, "reading stdin:", err)
 			}
-			return 1
+			return ExitFalse
 		}
 	}
 	vers := make([]*semver.Version, 0, len(vals))
@@ -228,7 +228,7 @@ func sortCmd(args []string) int {
 			if !quiet {
 				fmt.Fprintln(os.Stderr, "invalid semver:", vs)
 			}
-			return 3
+			return ExitInvalidSemver
 		}
 		vers = append(vers, v)
 	}
@@ -243,7 +243,7 @@ func sortCmd(args []string) int {
 		}
 		fmt.Println(out)
 	}
-	return 0
+	return ExitOK
 }
 
 func main() {
@@ -267,6 +267,6 @@ func main() {
 
 	if err := root.Execute(); err != nil {
 		// cobra already prints errors; map to exit code 2
-		os.Exit(2)
+		os.Exit(ExitBadArgs)
 	}
 }

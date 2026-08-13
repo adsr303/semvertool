@@ -19,7 +19,7 @@ func registerValidCommand(root *cobra.Command) {
 				if !quiet {
 					fmt.Fprintln(os.Stderr, "--strip-prefix and --add-prefix are mutually exclusive")
 				}
-				os.Exit(2)
+				os.Exit(ExitBadArgs)
 			}
 			os.Exit(validCmd(args))
 		},

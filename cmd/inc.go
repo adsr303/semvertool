@@ -18,7 +18,7 @@ func registerIncCommand(root *cobra.Command) {
 				if !quiet {
 					// print via incCmd behavior
 				}
-				os.Exit(2)
+				os.Exit(ExitBadArgs)
 			}
 			// reconstruct args for existing incCmd which uses flag.NewFlagSet
 			patchFlag, _ := cmd.Flags().GetBool("patch")
