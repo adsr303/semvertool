@@ -66,6 +66,7 @@ Exit status:
 
 All commands:
 
+- `-h`, `--help`: show help for command or list of commands if none provided
 - `-q`, `--quiet`: do not output error messages to stderr
 
 Commands that output version numbers:
@@ -75,7 +76,7 @@ Commands that output version numbers:
 
 These two options are mutually exclusive.
 
-Examples:
+## Examples
 
 - Compare equal: `semvertool eq 1.2.3 1.2.3` (exit 0)
 - Compare less-than: `semvertool lt 1.2.3 1.2.4` (exit 0)
@@ -84,19 +85,18 @@ Examples:
 - Increment minor with prefix: `semvertool --add-prefix inc --minor 1.2.3` prints `v1.3.0`
 - Sort from stdin: `printf "2.0.0\n1.0.0\n" | semvertool sort`
 
-Build & test:
+## Build & test
 
 - Build: `go build -o semvertool ./cmd`
 - Test: `go test ./...`
 - Format: `gofmt -w .`
 
-Exit codes summary (important for scripts):
+## Exit codes summary
 - 0: success / comparison true
 - 1: comparison false or validation failed
 - 2: incorrect arguments or flag misuse
 - 3: invalid semver input
 
-Contributing:
+## Contributing
 
 Contributions welcome. Run tests and linters locally before opening a PR.
-
