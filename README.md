@@ -42,12 +42,12 @@ Options:
 - `--minor`: increment the minor version and reset the patch version to 0
 - `--major`: increment the major version and reset the minor and patch versions to 0
 
-These options are mutually exclusive.
+These three options are mutually exclusive.
 
 Exit status:
 
 - 0: operation succeeded
-- 2: incorrect arguments provided (e.g., no version or two mutually exclusive options provided)
+- 2: incorrect arguments provided (e.g., no version or mutually exclusive options provided)
 - 3: the provided version is not a valid semver
 
 ### Sorting
@@ -64,4 +64,13 @@ Exit status:
 
 ## Common options
 
+All commands:
+
 - `-q`, `--quiet`: do not output error messages to stderr
+
+Commands that output version numbers:
+
+- `--strip-prefix`: remove the initial `v` from version(s) if present
+- `--add-prefix`: insert `v` at the beginning of version(s) if absent
+
+These two options are mutually exclusive.
