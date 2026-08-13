@@ -1,0 +1,261 @@
+package main
+
+import (
+	"bufio"
+	"flag"
+	"fmt"
+	"os"
+	"strings"
+
+	"github.com/adsr303/semvertool/internal/semver"
+)
+
+var (
+	quiet      bool
+	stripPref  bool
+	addPref    bool
+	versionMod = "v"
+)
+
+func usageAndExit(code int) {
+	fmt.Fprintln(os.Stderr, "Usage: semvertool <command> [options] <args>")
+	os.Exit(code)
+}
+
+func normalizeInput(s string) string {
+	if stripPref && strings.HasPrefix(s, versionMod) {
+		return s[len(versionMod):]
+	}
+	if addPref && !strings.HasPrefix(s, versionMod) {
+		return versionMod + s
+	}
+	return s
+}
+
+func parseGlobalFlags(args []string) []string {
+	rest := []string{}
+	i := 0
+	for i < len(args) {
+		s := args[i]
+		switch s {
+		case "-q", "--quiet":
+			quiet = true
+			i++
+		case "--strip-prefix":
+			stripPref = true
+			i++
+		case "--add-prefix":
+			addPref = true
+			i++
+		default:
+			rest = append(rest, args[i:]...)
+			return rest
+		}
+	}
+	return rest
+}
+
+func compareCmd(op string, args []string) int {
+	if len(args) != 2 {
+		if !quiet {
+			fmt.Fprintln(os.Stderr, "compare: require two version arguments")
+		}
+		return 2
+	}
+	v1s := normalizeInput(args[0])
+	v2s := normalizeInput(args[1])
+	v1, err := semver.Parse(v1s)
+	if err != nil {
+		if !quiet {
+			fmt.Fprintln(os.Stderr, "invalid semver:", args[0])
+		}
+		return 3
+	}
+	v2, err := semver.Parse(v2s)
+	if err != nil {
+		if !quiet {
+			fmt.Fprintln(os.Stderr, "invalid semver:", args[1])
+		}
+		return 3
+	}
+	cmp := v1.Compare(v2)
+	var ok bool
+	switch op {
+	case "eq":
+		ok = cmp == 0
+	case "ne":
+		ok = cmp != 0
+	case "lt":
+		ok = cmp < 0
+	case "le":
+		ok = cmp <= 0
+	case "gt":
+		ok = cmp > 0
+	case "ge":
+		ok = cmp >= 0
+	default:
+		if !quiet {
+			fmt.Fprintln(os.Stderr, "unknown compare op")
+		}
+		return 2
+	}
+	if ok {
+		return 0
+	}
+	return 1
+}
+
+func validCmd(args []string) int {
+	if len(args) < 1 {
+		if !quiet {
+			fmt.Fprintln(os.Stderr, "valid: require at least one version")
+		}
+		return 2
+	}
+	for _, s := range args {
+		s = normalizeInput(s)
+		if _, err := semver.Parse(s); err != nil {
+			if !quiet {
+				fmt.Fprintln(os.Stderr, "invalid semver:", s)
+			}
+			return 1
+		}
+	}
+	return 0
+}
+
+func incCmd(args []string) int {
+	fs := flag.NewFlagSet("inc", flag.ContinueOnError)
+	patch := fs.Bool("patch", false, "increment patch (default)")
+	minor := fs.Bool("minor", false, "increment minor")
+	major := fs.Bool("major", false, "increment major")
+	_ = fs.Parse(args)
+	rest := fs.Args()
+	if len(rest) != 1 {
+		if !quiet {
+			fmt.Fprintln(os.Stderr, "inc: require a single version argument")
+		}
+		return 2
+	}
+	if (*patch && *minor) || (*patch && *major) || (*minor && *major) {
+		if !quiet {
+			fmt.Fprintln(os.Stderr, "inc: flags --patch, --minor and --major are mutually exclusive")
+		}
+		return 2
+	}
+	// default to patch if none set
+	if !*patch && !*minor && !*major {
+		*patch = true
+	}
+	vstr := normalizeInput(rest[0])
+	v, err := semver.Parse(vstr)
+	if err != nil {
+		if !quiet {
+			fmt.Fprintln(os.Stderr, "invalid semver:", vstr)
+		}
+		return 3
+	}
+	if *major {
+		v.IncMajor()
+	}
+	if *minor {
+		v.IncMinor()
+	}
+	if *patch {
+		v.IncPatch()
+	}
+	out := v.String()
+	if stripPref && strings.HasPrefix(out, versionMod) {
+		out = out[len(versionMod):]
+	}
+	if addPref && !strings.HasPrefix(out, versionMod) {
+		out = versionMod + out
+	}
+	fmt.Println(out)
+	return 0
+}
+
+func sortCmd(args []string) int {
+	vals := []string{}
+	if len(args) > 0 {
+		vals = args
+	} else {
+		stat, _ := os.Stdin.Stat()
+		if (stat.Mode() & os.ModeCharDevice) != 0 {
+			if !quiet {
+				fmt.Fprintln(os.Stderr, "sort: no args and no stdin provided")
+			}
+			return 2
+		}
+		s := bufio.NewScanner(os.Stdin)
+		for s.Scan() {
+			vals = append(vals, s.Text())
+		}
+		if err := s.Err(); err != nil {
+			if !quiet {
+				fmt.Fprintln(os.Stderr, "reading stdin:", err)
+			}
+			return 1
+		}
+	}
+	vers := make([]*semver.Version, 0, len(vals))
+	for _, vs := range vals {
+		s := normalizeInput(vs)
+		v, err := semver.Parse(s)
+		if err != nil {
+			if !quiet {
+				fmt.Fprintln(os.Stderr, "invalid semver:", vs)
+			}
+			return 3
+		}
+		vers = append(vers, v)
+	}
+	semver.Sort(vers)
+	for _, v := range vers {
+		out := v.String()
+		if stripPref && strings.HasPrefix(out, versionMod) {
+			out = out[len(versionMod):]
+		}
+		if addPref && !strings.HasPrefix(out, versionMod) {
+			out = versionMod + out
+		}
+		fmt.Println(out)
+	}
+	return 0
+}
+
+func main() {
+	if len(os.Args) < 2 {
+		usageAndExit(2)
+	}
+	args := parseGlobalFlags(os.Args[1:])
+	if len(args) == 0 {
+		usageAndExit(2)
+	}
+	cmd := args[0]
+	cmdArgs := args[1:]
+	// enforce mutual exclusive prefix flags
+	if stripPref && addPref {
+		if !quiet {
+			fmt.Fprintln(os.Stderr, "--strip-prefix and --add-prefix are mutually exclusive")
+		}
+		os.Exit(2)
+	}
+	var code int
+	switch cmd {
+	case "eq", "ne", "lt", "le", "gt", "ge":
+		code = compareCmd(cmd, cmdArgs)
+	case "valid":
+		code = validCmd(cmdArgs)
+	case "inc":
+		code = incCmd(cmdArgs)
+	case "sort":
+		code = sortCmd(cmdArgs)
+	default:
+		if !quiet {
+			fmt.Fprintln(os.Stderr, "unknown command:", cmd)
+		}
+		code = 2
+	}
+	os.Exit(code)
+}

@@ -74,3 +74,29 @@ Commands that output version numbers:
 - `--add-prefix`: insert `v` at the beginning of version(s) if absent
 
 These two options are mutually exclusive.
+
+Examples:
+
+- Compare equal: `semvertool eq 1.2.3 1.2.3` (exit 0)
+- Compare less-than: `semvertool lt 1.2.3 1.2.4` (exit 0)
+- Validate multiple: `semvertool valid 1.0.0 v2.3.4` (exit 0)
+- Increment patch: `semvertool inc --patch 1.2.3` prints `1.2.4`
+- Increment minor with prefix: `semvertool --add-prefix inc --minor 1.2.3` prints `v1.3.0`
+- Sort from stdin: `printf "2.0.0\n1.0.0\n" | semvertool sort`
+
+Build & test:
+
+- Build: `go build -o semvertool ./cmd`
+- Test: `go test ./...`
+- Format: `gofmt -w .`
+
+Exit codes summary (important for scripts):
+- 0: success / comparison true
+- 1: comparison false or validation failed
+- 2: incorrect arguments or flag misuse
+- 3: invalid semver input
+
+Contributing:
+
+Contributions welcome. Run tests and linters locally before opening a PR.
+

@@ -1,0 +1,105 @@
+package main
+
+import (
+	"bytes"
+	"os"
+	"strings"
+	"testing"
+)
+
+func captureStdout(f func()) string {
+	old := os.Stdout
+	r, w, _ := os.Pipe()
+	os.Stdout = w
+	f()
+	w.Close()
+	var buf bytes.Buffer
+	buf.ReadFrom(r)
+	os.Stdout = old
+	return buf.String()
+}
+
+func TestCompareCommands(t *testing.T) {
+	if code := compareCmd("eq", []string{"1.2.3", "1.2.3"}); code != 0 {
+		t.Fatalf("eq failed: %d", code)
+	}
+	if code := compareCmd("lt", []string{"1.2.3", "1.2.4"}); code != 0 {
+		t.Fatalf("lt failed: %d", code)
+	}
+	if code := compareCmd("gt", []string{"2.0.0", "1.9.9"}); code != 0 {
+		t.Fatalf("gt failed: %d", code)
+	}
+}
+
+func TestValidCommand(t *testing.T) {
+	if code := validCmd([]string{"1.2.3", "v2.0.0"}); code != 0 {
+		t.Fatalf("valid failed: %d", code)
+	}
+	if code := validCmd([]string{}); code != 2 {
+		t.Fatalf("valid arg check failed: %d", code)
+	}
+}
+
+func TestIncCommand(t *testing.T) {
+	out := captureStdout(func() {
+		if code := incCmd([]string{"--patch", "1.2.3"}); code != 0 {
+			t.Fatalf("inc patch failed: %d", code)
+		}
+	})
+	if strings.TrimSpace(out) != "1.2.4" {
+		t.Fatalf("inc patch output: %s", out)
+	}
+	out = captureStdout(func() {
+		if code := incCmd([]string{"--minor", "1.2.3"}); code != 0 {
+			t.Fatalf("inc minor failed: %d", code)
+		}
+	})
+	if strings.TrimSpace(out) != "1.3.0" {
+		t.Fatalf("inc minor output: %s", out)
+	}
+	out = captureStdout(func() {
+		if code := incCmd([]string{"--major", "1.2.3"}); code != 0 {
+			t.Fatalf("inc major failed: %d", code)
+		}
+	})
+	if strings.TrimSpace(out) != "2.0.0" {
+		t.Fatalf("inc major output: %s", out)
+	}
+}
+
+func TestSortCommand(t *testing.T) {
+	out := captureStdout(func() {
+		if code := sortCmd([]string{"2.0.0", "1.0.0", "1.2.0"}); code != 0 {
+			t.Fatalf("sort failed: %d", code)
+		}
+	})
+	lines := strings.Split(strings.TrimSpace(out), "\n")
+	if len(lines) != 3 || lines[0] != "1.0.0" || lines[1] != "1.2.0" || lines[2] != "2.0.0" {
+		t.Fatalf("sort output unexpected: %v", lines)
+	}
+}
+
+func TestPrefixFlagsAffectOutput(t *testing.T) {
+	// test add-prefix
+	addPref = true
+	out := captureStdout(func() {
+		if code := incCmd([]string{"--patch", "1.2.3"}); code != 0 {
+			t.Fatalf("inc with add-prefix failed: %d", code)
+		}
+	})
+	addPref = false
+	if strings.TrimSpace(out) != "v1.2.4" {
+		t.Fatalf("add-prefix output: %s", out)
+	}
+	// test strip-prefix on output
+	stripPref = true
+	out = captureStdout(func() {
+		if code := incCmd([]string{"--patch", "v1.2.3"}); code != 0 {
+			t.Fatalf("inc with strip-prefix failed: %d", code)
+		}
+	})
+	stripPref = false
+	if strings.TrimSpace(out) != "1.2.4" {
+		t.Fatalf("strip-prefix output: %s", out)
+	}
+}
