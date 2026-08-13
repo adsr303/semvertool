@@ -8,9 +8,11 @@ import (
 
 func registerIncCommand(root *cobra.Command) {
 	inc := &cobra.Command{
-		Use:   "inc [--patch|--minor|--major] <version>",
-		Short: "increment a version",
-		Args:  cobra.ExactArgs(1),
+		Use:     "inc [--patch|--minor|--major] <version>",
+		Short:   "increment a version",
+		Long:    "Increment a semantic version. Flags are mutually exclusive; defaults to --patch when omitted.",
+		Example: "inc --patch 1.2.3  # prints 1.2.4\ninc --major 1.2.3  # prints 2.0.0",
+		Args:    cobra.ExactArgs(1),
 		Run: func(cmd *cobra.Command, args []string) {
 			if stripPref && addPref {
 				if !quiet {
