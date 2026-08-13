@@ -259,76 +259,11 @@ func main() {
 	root.PersistentFlags().BoolVar(&stripPref, "strip-prefix", false, "strip 'v' prefix when parsing/printing")
 	root.PersistentFlags().BoolVar(&addPref, "add-prefix", false, "add 'v' prefix when printing")
 
-	// compare ops
-	for _, op := range []string{"eq", "ne", "lt", "le", "gt", "ge"} {
-		op := op
-		c := &cobra.Command{
-			Use:   op + " <v1> <v2>",
-			Short: "compare two versions",
-			Args:  cobra.ExactArgs(2),
-			Run: func(cmd *cobra.Command, args []string) {
-				if stripPref && addPref {
-					if !quiet {
-						fmt.Fprintln(os.Stderr, "--strip-prefix and --add-prefix are mutually exclusive")
-					}
-					os.Exit(2)
-				}
-				code := compareCmd(op, args)
-				os.Exit(code)
-			},
-		}
-		root.AddCommand(c)
-	}
-
-	// valid command
-	root.AddCommand(&cobra.Command{
-		Use:   "valid <versions...>",
-		Short: "validate one or more versions",
-		Args:  cobra.MinimumNArgs(1),
-		Run: func(cmd *cobra.Command, args []string) {
-			if stripPref && addPref {
-				if !quiet {
-					fmt.Fprintln(os.Stderr, "--strip-prefix and --add-prefix are mutually exclusive")
-				}
-				os.Exit(2)
-			}
-			os.Exit(validCmd(args))
-		},
-	})
-
-	// inc command
-	incCmdCobra := &cobra.Command{
-		Use:   "inc [--patch|--minor|--major] <version>",
-		Short: "increment a version",
-		Args:  cobra.ExactArgs(1),
-		Run: func(cmd *cobra.Command, args []string) {
-			if stripPref && addPref {
-				if !quiet {
-					fmt.Fprintln(os.Stderr, "--strip-prefix and --add-prefix are mutually exclusive")
-				}
-				os.Exit(2)
-			}
-			os.Exit(incCmd(args))
-		},
-	}
-	// inc flags are handled by the existing incCmd's flag parsing, so no flags here
-	root.AddCommand(incCmdCobra)
-
-	// sort command
-	root.AddCommand(&cobra.Command{
-		Use:   "sort [versions...]",
-		Short: "sort versions (stdin or args)",
-		Args:  cobra.ArbitraryArgs,
-		Run: func(cmd *cobra.Command, args []string) {
-			if stripPref && addPref {
-				if !quiet {
-					fmt.Fprintln(os.Stderr, "--strip-prefix and --add-prefix are mutually exclusive")
-				}
-				os.Exit(2)
-			}
-			os.Exit(sortCmd(args))
-		},
-	})
+	// register subcommands from separate files
+	registerCompareCommands(root)
+	registerValidCommand(root)
+	registerIncCommand(root)
+	registerSortCommand(root)
 
 	if err := root.Execute(); err != nil {
 		// cobra already prints errors; map to exit code 2
