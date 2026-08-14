@@ -181,7 +181,10 @@ func main() {
 		if ee, ok := err.(exitError); ok {
 			os.Exit(ee.code)
 		}
-		// cobra already prints errors; map to exit code 2
+		// Print other errors and show usage so callers see why the command failed
+		fmt.Fprintln(os.Stderr, "Error:", err)
+		// show command usage/help
+		_ = root.Usage()
 		os.Exit(ExitBadArgs)
 	}
 }
