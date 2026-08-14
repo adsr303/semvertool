@@ -16,14 +16,6 @@ func registerIncCommand(root *cobra.Command) {
 		Example: "inc --patch 1.2.3  # prints 1.2.4\ninc --major 1.2.3  # prints 2.0.0",
 		Args:    cobra.ExactArgs(1),
 		RunE: func(cmd *cobra.Command, args []string) error {
-			// validate conflicting global flags
-			if stripPref && addPref {
-				if !quiet {
-					fmt.Fprintln(cmd.ErrOrStderr(), "inc: --strip-prefix and --add-prefix cannot both be set")
-				}
-				return exitError{ExitBadArgs}
-			}
-
 			patchFlag, _ := cmd.Flags().GetBool("patch")
 			minorFlag, _ := cmd.Flags().GetBool("minor")
 			majorFlag, _ := cmd.Flags().GetBool("major")

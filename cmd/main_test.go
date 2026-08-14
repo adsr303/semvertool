@@ -41,6 +41,10 @@ func runRoot(args []string) int {
 
 	root.SetArgs(args)
 	err := root.Execute()
+	// reset package-level flag vars so tests do not leak settings between runs
+	quiet = false
+	stripPref = false
+	addPref = false
 	if err == nil {
 		return ExitOK
 	}
@@ -111,25 +115,21 @@ func TestSortCommand(t *testing.T) {
 }
 
 func TestPrefixFlagsAffectOutput(t *testing.T) {
-	// test add-prefix
-	addPref = true
+	// test add-prefix by passing the global flag via args
 	out := captureStdout(func() {
-		if code := runRoot([]string{"inc", "--patch", "1.2.3"}); code != 0 {
+		if code := runRoot([]string{"--add-prefix", "inc", "--patch", "1.2.3"}); code != 0 {
 			t.Fatalf("inc with add-prefix failed: %d", code)
 		}
 	})
-	addPref = false
 	if strings.TrimSpace(out) != "v1.2.4" {
 		t.Fatalf("add-prefix output: %s", out)
 	}
-	// test strip-prefix on output
-	stripPref = true
+	// test strip-prefix on output by passing the flag and using a v-prefixed input
 	out = captureStdout(func() {
-		if code := runRoot([]string{"inc", "--patch", "v1.2.3"}); code != 0 {
+		if code := runRoot([]string{"--strip-prefix", "inc", "--patch", "v1.2.3"}); code != 0 {
 			t.Fatalf("inc with strip-prefix failed: %d", code)
 		}
 	})
-	stripPref = false
 	if strings.TrimSpace(out) != "1.2.4" {
 		t.Fatalf("strip-prefix output: %s", out)
 	}

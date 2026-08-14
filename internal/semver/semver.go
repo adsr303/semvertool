@@ -17,10 +17,6 @@ type Version struct {
 	Build string   // build metadata (optional)
 }
 
-func parseInt(s string) (int, error) {
-	return strconv.Atoi(s)
-}
-
 // Parse parses a semver string (optionally with v prefix) into a Version
 func Parse(s string) (*Version, error) {
 	if s == "" {
@@ -44,15 +40,15 @@ func Parse(s string) (*Version, error) {
 	if len(parts) != 3 {
 		return nil, fmt.Errorf("version must have major.minor.patch: %s", s)
 	}
-	maj, err := parseInt(parts[0])
+	maj, err := strconv.Atoi(parts[0])
 	if err != nil || maj < 0 {
 		return nil, fmt.Errorf("invalid major: %s", parts[0])
 	}
-	min, err := parseInt(parts[1])
+	min, err := strconv.Atoi(parts[1])
 	if err != nil || min < 0 {
 		return nil, fmt.Errorf("invalid minor: %s", parts[1])
 	}
-	pat, err := parseInt(parts[2])
+	pat, err := strconv.Atoi(parts[2])
 	if err != nil || pat < 0 {
 		return nil, fmt.Errorf("invalid patch: %s", parts[2])
 	}
