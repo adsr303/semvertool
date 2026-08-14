@@ -39,14 +39,14 @@ func compareCmd(op string, args []string) int {
 	v1, err := semver.Parse(v1s)
 	if err != nil {
 		if !quiet {
-			fmt.Fprintln(os.Stderr, "invalid semver:", args[0])
+			fmt.Fprintln(os.Stderr, "compare: invalid semver:", args[0])
 		}
 		return ExitInvalidSemver
 	}
 	v2, err := semver.Parse(v2s)
 	if err != nil {
 		if !quiet {
-			fmt.Fprintln(os.Stderr, "invalid semver:", args[1])
+			fmt.Fprintln(os.Stderr, "compare: invalid semver:", args[1])
 		}
 		return ExitInvalidSemver
 	}
@@ -88,7 +88,7 @@ func validCmd(args []string) int {
 		s = normalizeInput(s)
 		if _, err := semver.Parse(s); err != nil {
 			if !quiet {
-				fmt.Fprintln(os.Stderr, "invalid semver:", s)
+				fmt.Fprintln(os.Stderr, "valid: invalid semver:", s)
 			}
 			return ExitFalse
 		}
@@ -114,7 +114,7 @@ func sortCmd(args []string) int {
 		}
 		if err := s.Err(); err != nil {
 			if !quiet {
-				fmt.Fprintln(os.Stderr, "reading stdin:", err)
+				fmt.Fprintln(os.Stderr, "sort: reading stdin:", err)
 			}
 			return ExitFalse
 		}
@@ -125,7 +125,7 @@ func sortCmd(args []string) int {
 		v, err := semver.Parse(s)
 		if err != nil {
 			if !quiet {
-				fmt.Fprintln(os.Stderr, "invalid semver:", vs)
+				fmt.Fprintln(os.Stderr, "sort: invalid semver:", vs)
 			}
 			return ExitInvalidSemver
 		}
@@ -149,6 +149,18 @@ func main() {
 	root := &cobra.Command{
 		Use:   "semvertool",
 		Short: "compare, validate, increment, and sort semantic versions",
+		// suppress cobra printing errors and usage; exit handling is done by returning exitError
+		SilenceErrors: true,
+		SilenceUsage:  true,
+		PersistentPreRunE: func(cmd *cobra.Command, args []string) error {
+			if stripPref && addPref {
+				if !quiet {
+					fmt.Fprintln(cmd.ErrOrStderr(), "--strip-prefix and --add-prefix are mutually exclusive")
+				}
+				return exitError{ExitBadArgs}
+			}
+			return nil
+		},
 		Run: func(cmd *cobra.Command, args []string) {
 			cmd.Help()
 		},
