@@ -12,11 +12,12 @@ import (
 )
 
 var (
-	quiet      bool
-	stripPref  bool
-	addPref    bool
-	versionMod = "v"
+	quiet     bool
+	stripPref bool
+	addPref   bool
 )
+
+const versionMod = "v"
 
 func normalizeInput(s string) string {
 	if stripPref && strings.HasPrefix(s, versionMod) {
