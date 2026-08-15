@@ -98,17 +98,16 @@ func validCmd(args []string) int {
 	return ExitOK
 }
 
-
 type CLI struct {
 	Quiet       bool     `short:"q" help:"suppress non-result output"`
 	StripPrefix bool     `name:"strip-prefix" help:"strip 'v' prefix when parsing/printing"`
 	AddPrefix   bool     `name:"add-prefix" help:"add 'v' prefix when printing"`
-	Eq          EqCmd    `cmd:"" help:"compare two versions (eq)"`
-	Ne          NeCmd    `cmd:"" help:"compare two versions (ne)"`
-	Lt          LtCmd    `cmd:"" help:"compare two versions (lt)"`
-	Le          LeCmd    `cmd:"" help:"compare two versions (le)"`
-	Gt          GtCmd    `cmd:"" help:"compare two versions (gt)"`
-	Ge          GeCmd    `cmd:"" help:"compare two versions (ge)"`
+	Eq          EqCmd    `cmd:"" help:"test that v1 and v2 are equal"`
+	Ne          NeCmd    `cmd:"" help:"test that v1 and v2 are not equal"`
+	Lt          LtCmd    `cmd:"" help:"test that v1 is lower than v2"`
+	Le          LeCmd    `cmd:"" help:"test that v1 is lower or equal to v2"`
+	Gt          GtCmd    `cmd:"" help:"test that v1 is higher than v2"`
+	Ge          GeCmd    `cmd:"" help:"test that v1 is higher or equal to v2"`
 	Valid       ValidCmd `cmd:"" help:"validate one or more versions"`
 	Inc         IncCmd   `cmd:"" help:"increment a version"`
 	Sort        SortCmd  `cmd:"" help:"sort versions (stdin or args)"`
