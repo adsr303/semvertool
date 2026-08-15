@@ -269,6 +269,10 @@ func execute(args []string) int {
 		fmt.Fprintln(os.Stderr, "Error creating CLI:", err)
 		return ExitBadArgs
 	}
+	// Show help if no arguments provided
+	if len(args) == 0 {
+		args = []string{"--help"}
+	}
 	ctx, err := parser.Parse(args)
 	if err != nil {
 		// show parser error
