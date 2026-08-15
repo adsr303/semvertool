@@ -5,8 +5,6 @@ import (
 	"os"
 	"strings"
 	"testing"
-
-	"github.com/spf13/cobra"
 )
 
 func captureStdout(f func()) string {
@@ -23,35 +21,16 @@ func captureStdout(f func()) string {
 
 // runRoot executes the CLI root with provided args and returns the integer exit code
 func runRoot(args []string) int {
-	root := &cobra.Command{
-		Use:   "semvertool",
-		Short: "compare, validate, increment, and sort semantic versions",
-		Run: func(cmd *cobra.Command, args []string) {
-			cmd.Help()
-		},
-	}
-	root.PersistentFlags().BoolVarP(&quiet, "quiet", "q", quiet, "suppress non-result output")
-	root.PersistentFlags().BoolVar(&stripPref, "strip-prefix", stripPref, "strip 'v' prefix when parsing/printing")
-	root.PersistentFlags().BoolVar(&addPref, "add-prefix", addPref, "add 'v' prefix when printing")
-
-	registerCompareCommands(root)
-	registerValidCommand(root)
-	registerIncCommand(root)
-	registerSortCommand(root)
-
-	root.SetArgs(args)
-	err := root.Execute()
+	// ensure package-level flags are reset before running
+	quiet = false
+	stripPref = false
+	addPref = false
+	code := execute(args)
 	// reset package-level flag vars so tests do not leak settings between runs
 	quiet = false
 	stripPref = false
 	addPref = false
-	if err == nil {
-		return ExitOK
-	}
-	if ee, ok := err.(exitError); ok {
-		return ee.code
-	}
-	return ExitBadArgs
+	return code
 }
 
 func TestCompareCommands(t *testing.T) {
