@@ -336,8 +336,7 @@ func execute(args []string) int {
 	}
 	if err := ctx.Run(); err != nil {
 		// kong may wrap returned errors; use errors.As to detect our exitError
-		var ee exitError
-		if errors.As(err, &ee) {
+		if ee, ok := errors.AsType[exitError](err); ok {
 			return ee.code
 		}
 		fmt.Fprintln(os.Stderr, "Error:", err)
