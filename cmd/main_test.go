@@ -7,16 +7,26 @@ import (
 	"testing"
 )
 
-func captureStdout(f func()) string {
-	old := os.Stdout
-	r, w, _ := os.Pipe()
-	os.Stdout = w
+func captureOutput(f func()) (string, string) {
+	oldOut := os.Stdout
+	oldErr := os.Stderr
+	rOut, wOut, _ := os.Pipe()
+	rErr, wErr, _ := os.Pipe()
+	os.Stdout = wOut
+	os.Stderr = wErr
+
 	f()
-	w.Close()
-	var buf bytes.Buffer
-	buf.ReadFrom(r)
-	os.Stdout = old
-	return buf.String()
+
+	wOut.Close()
+	wErr.Close()
+
+	var bout, berr bytes.Buffer
+	bout.ReadFrom(rOut)
+	berr.ReadFrom(rErr)
+
+	os.Stdout = oldOut
+	os.Stderr = oldErr
+	return bout.String(), berr.String()
 }
 
 // runRoot executes the CLI root with provided args and returns the integer exit code
@@ -55,7 +65,7 @@ func TestValidCommand(t *testing.T) {
 }
 
 func TestIncCommand(t *testing.T) {
-	out := captureStdout(func() {
+	out, err := captureOutput(func() {
 		if code := runRoot([]string{"inc", "--patch", "1.2.3"}); code != 0 {
 			t.Fatalf("inc patch failed: %d", code)
 		}
@@ -63,7 +73,11 @@ func TestIncCommand(t *testing.T) {
 	if strings.TrimSpace(out) != "1.2.4" {
 		t.Fatalf("inc patch output: %s", out)
 	}
-	out = captureStdout(func() {
+	if strings.TrimSpace(err) != "" {
+		t.Fatalf("unexpected stderr: %s", err)
+	}
+
+	out, err = captureOutput(func() {
 		if code := runRoot([]string{"inc", "--minor", "1.2.3"}); code != 0 {
 			t.Fatalf("inc minor failed: %d", code)
 		}
@@ -71,7 +85,11 @@ func TestIncCommand(t *testing.T) {
 	if strings.TrimSpace(out) != "1.3.0" {
 		t.Fatalf("inc minor output: %s", out)
 	}
-	out = captureStdout(func() {
+	if strings.TrimSpace(err) != "" {
+		t.Fatalf("unexpected stderr: %s", err)
+	}
+
+	out, err = captureOutput(func() {
 		if code := runRoot([]string{"inc", "--major", "1.2.3"}); code != 0 {
 			t.Fatalf("inc major failed: %d", code)
 		}
@@ -79,10 +97,13 @@ func TestIncCommand(t *testing.T) {
 	if strings.TrimSpace(out) != "2.0.0" {
 		t.Fatalf("inc major output: %s", out)
 	}
+	if strings.TrimSpace(err) != "" {
+		t.Fatalf("unexpected stderr: %s", err)
+	}
 }
 
 func TestSortCommand(t *testing.T) {
-	out := captureStdout(func() {
+	out, err := captureOutput(func() {
 		if code := sortCmd([]string{"2.0.0", "1.0.0", "1.2.0"}); code != 0 {
 			t.Fatalf("sort failed: %d", code)
 		}
@@ -91,11 +112,14 @@ func TestSortCommand(t *testing.T) {
 	if len(lines) != 3 || lines[0] != "1.0.0" || lines[1] != "1.2.0" || lines[2] != "2.0.0" {
 		t.Fatalf("sort output unexpected: %v", lines)
 	}
+	if strings.TrimSpace(err) != "" {
+		t.Fatalf("unexpected stderr: %s", err)
+	}
 }
 
 func TestPrefixFlagsAffectOutput(t *testing.T) {
 	// test add-prefix by passing the global flag via args
-	out := captureStdout(func() {
+	out, err := captureOutput(func() {
 		if code := runRoot([]string{"--add-prefix", "inc", "--patch", "1.2.3"}); code != 0 {
 			t.Fatalf("inc with add-prefix failed: %d", code)
 		}
@@ -103,13 +127,19 @@ func TestPrefixFlagsAffectOutput(t *testing.T) {
 	if strings.TrimSpace(out) != "v1.2.4" {
 		t.Fatalf("add-prefix output: %s", out)
 	}
+	if strings.TrimSpace(err) != "" {
+		t.Fatalf("unexpected stderr: %s", err)
+	}
 	// test strip-prefix on output by passing the flag and using a v-prefixed input
-	out = captureStdout(func() {
+	out, err = captureOutput(func() {
 		if code := runRoot([]string{"--strip-prefix", "inc", "--patch", "v1.2.3"}); code != 0 {
 			t.Fatalf("inc with strip-prefix failed: %d", code)
 		}
 	})
 	if strings.TrimSpace(out) != "1.2.4" {
 		t.Fatalf("strip-prefix output: %s", out)
+	}
+	if strings.TrimSpace(err) != "" {
+		t.Fatalf("unexpected stderr: %s", err)
 	}
 }
