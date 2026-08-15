@@ -27,7 +27,7 @@ func captureStdoutWithStdin(stdinData string, fn func()) string {
 
 func TestSortReadsStdin(t *testing.T) {
 	out := captureStdoutWithStdin("2.0.0\n1.0.0\n1.2.0\n", func() {
-		if code := sortCmd([]string{}); code != 0 {
+		if code := runRoot([]string{"sort"}); code != 0 {
 			t.Fatalf("sort stdin failed: %d", code)
 		}
 	})

@@ -104,7 +104,7 @@ func TestIncCommand(t *testing.T) {
 
 func TestSortCommand(t *testing.T) {
 	out, err := captureOutput(func() {
-		if code := sortCmd([]string{"2.0.0", "1.0.0", "1.2.0"}); code != 0 {
+		if code := runRoot([]string{"sort", "2.0.0", "1.0.0", "1.2.0"}); code != 0 {
 			t.Fatalf("sort failed: %d", code)
 		}
 	})

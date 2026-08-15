@@ -98,56 +98,7 @@ func validCmd(args []string) int {
 	return ExitOK
 }
 
-func sortCmd(args []string) int {
-	vals := []string{}
-	if len(args) > 0 {
-		vals = args
-	} else {
-		stat, _ := os.Stdin.Stat()
-		if (stat.Mode() & os.ModeCharDevice) != 0 {
-			if !quiet {
-				fmt.Fprintln(os.Stderr, "sort: no args and no stdin provided")
-			}
-			return ExitBadArgs
-		}
-		s := bufio.NewScanner(os.Stdin)
-		for s.Scan() {
-			vals = append(vals, s.Text())
-		}
-		if err := s.Err(); err != nil {
-			if !quiet {
-				fmt.Fprintln(os.Stderr, "sort: reading stdin:", err)
-			}
-			return ExitFalse
-		}
-	}
-	vers := make([]*semver.Version, 0, len(vals))
-	for _, vs := range vals {
-		s := normalizeInput(vs)
-		v, err := semver.Parse(s)
-		if err != nil {
-			if !quiet {
-				fmt.Fprintln(os.Stderr, "sort: invalid semver:", vs)
-			}
-			return ExitInvalidSemver
-		}
-		vers = append(vers, v)
-	}
-	semver.Sort(vers)
-	for _, v := range vers {
-		out := v.String()
-		if stripPref && strings.HasPrefix(out, versionMod) {
-			out = out[len(versionMod):]
-		}
-		if addPref && !strings.HasPrefix(out, versionMod) {
-			out = versionMod + out
-		}
-		fmt.Println(out)
-	}
-	return ExitOK
-}
 
-// CLI definitions for kong
 type CLI struct {
 	Quiet       bool     `short:"q" help:"suppress non-result output"`
 	StripPrefix bool     `name:"strip-prefix" help:"strip 'v' prefix when parsing/printing"`
