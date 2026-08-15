@@ -2,6 +2,7 @@ package main
 
 import (
 	"bufio"
+	"errors"
 	"fmt"
 	"os"
 	"strings"
@@ -147,41 +148,62 @@ func sortCmd(args []string) int {
 
 // CLI definitions for kong
 type CLI struct {
-	Quiet       bool    `short:"q" help:"suppress non-result output"`
-	StripPrefix bool    `name:"strip-prefix" help:"strip 'v' prefix when parsing/printing"`
-	AddPrefix   bool    `name:"add-prefix" help:"add 'v' prefix when printing"`
-	Eq          EqCmd   `cmd:"" help:"compare two versions (eq)"`
-	Ne          NeCmd   `cmd:"" help:"compare two versions (ne)"`
-	Lt          LtCmd   `cmd:"" help:"compare two versions (lt)"`
-	Le          LeCmd   `cmd:"" help:"compare two versions (le)"`
-	Gt          GtCmd   `cmd:"" help:"compare two versions (gt)"`
-	Ge          GeCmd   `cmd:"" help:"compare two versions (ge)"`
+	Quiet       bool     `short:"q" help:"suppress non-result output"`
+	StripPrefix bool     `name:"strip-prefix" help:"strip 'v' prefix when parsing/printing"`
+	AddPrefix   bool     `name:"add-prefix" help:"add 'v' prefix when printing"`
+	Eq          EqCmd    `cmd:"" help:"compare two versions (eq)"`
+	Ne          NeCmd    `cmd:"" help:"compare two versions (ne)"`
+	Lt          LtCmd    `cmd:"" help:"compare two versions (lt)"`
+	Le          LeCmd    `cmd:"" help:"compare two versions (le)"`
+	Gt          GtCmd    `cmd:"" help:"compare two versions (gt)"`
+	Ge          GeCmd    `cmd:"" help:"compare two versions (ge)"`
 	Valid       ValidCmd `cmd:"" help:"validate one or more versions"`
-	Inc         IncCmd  `cmd:"" help:"increment a version"`
-	Sort        SortCmd `cmd:"" help:"sort versions (stdin or args)"`
+	Inc         IncCmd   `cmd:"" help:"increment a version"`
+	Sort        SortCmd  `cmd:"" help:"sort versions (stdin or args)"`
 }
 
 // individual compare subcommands
-type EqCmd struct{ Args []string `arg:"" name:"versions" help:"v1 v2"` }
+type EqCmd struct {
+	Args []string `arg:"" name:"versions" help:"v1 v2"`
+}
+
 func (c *EqCmd) Run() error { return exitError{compareCmd("eq", c.Args)} }
 
-type NeCmd struct{ Args []string `arg:"" name:"versions" help:"v1 v2"` }
+type NeCmd struct {
+	Args []string `arg:"" name:"versions" help:"v1 v2"`
+}
+
 func (c *NeCmd) Run() error { return exitError{compareCmd("ne", c.Args)} }
 
-type LtCmd struct{ Args []string `arg:"" name:"versions" help:"v1 v2"` }
+type LtCmd struct {
+	Args []string `arg:"" name:"versions" help:"v1 v2"`
+}
+
 func (c *LtCmd) Run() error { return exitError{compareCmd("lt", c.Args)} }
 
-type LeCmd struct{ Args []string `arg:"" name:"versions" help:"v1 v2"` }
+type LeCmd struct {
+	Args []string `arg:"" name:"versions" help:"v1 v2"`
+}
+
 func (c *LeCmd) Run() error { return exitError{compareCmd("le", c.Args)} }
 
-type GtCmd struct{ Args []string `arg:"" name:"versions" help:"v1 v2"` }
+type GtCmd struct {
+	Args []string `arg:"" name:"versions" help:"v1 v2"`
+}
+
 func (c *GtCmd) Run() error { return exitError{compareCmd("gt", c.Args)} }
 
-type GeCmd struct{ Args []string `arg:"" name:"versions" help:"v1 v2"` }
+type GeCmd struct {
+	Args []string `arg:"" name:"versions" help:"v1 v2"`
+}
+
 func (c *GeCmd) Run() error { return exitError{compareCmd("ge", c.Args)} }
 
 // valid command
-type ValidCmd struct{ Args []string `arg:"" name:"versions" help:"versions to validate"` }
+type ValidCmd struct {
+	Args []string `arg:"" name:"versions" help:"versions to validate"`
+}
+
 func (v *ValidCmd) Run() error { return exitError{validCmd(v.Args)} }
 
 // inc command
@@ -235,7 +257,10 @@ func (i *IncCmd) Run() error {
 }
 
 // sort command
-type SortCmd struct{ Args []string `arg:"" name:"versions" help:"versions to sort"` }
+type SortCmd struct {
+	Args []string `arg:"" name:"versions" optional:"" help:"versions to sort"`
+}
+
 func (s *SortCmd) Run() error {
 	vals := []string{}
 	if len(s.Args) > 0 {
@@ -310,7 +335,9 @@ func execute(args []string) int {
 		return ExitBadArgs
 	}
 	if err := ctx.Run(); err != nil {
-		if ee, ok := err.(exitError); ok {
+		// kong may wrap returned errors; use errors.As to detect our exitError
+		var ee exitError
+		if errors.As(err, &ee) {
 			return ee.code
 		}
 		fmt.Fprintln(os.Stderr, "Error:", err)
