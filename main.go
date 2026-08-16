@@ -113,6 +113,16 @@ type CLI struct {
 	Sort        SortCmd  `cmd:"" help:"Sort versions (stdin or args)."`
 }
 
+func (c *CLI) Help() string {
+	return `Exit codes:
+
+	0 - success (true)
+	1 - failure (false)
+	2 - incorrect arguments provided (e.g., too few or too many)
+	3 - any of the provided versions is not a valid semver
+`
+}
+
 // individual compare subcommands
 type EqCmd struct {
 	Args []string `arg:"" name:"versions" help:"v1 v2"`
