@@ -32,7 +32,7 @@ func normalizeInput(s string) string {
 func compareCmd(op string, args []string) int {
 	if len(args) != 2 {
 		if !quiet {
-			fmt.Fprintln(os.Stderr, "compare: require two version arguments")
+			fmt.Fprintf(os.Stderr, "%s: requires two version arguments", op)
 		}
 		return ExitBadArgs
 	}
@@ -41,14 +41,14 @@ func compareCmd(op string, args []string) int {
 	v1, err := semver.Parse(v1s)
 	if err != nil {
 		if !quiet {
-			fmt.Fprintln(os.Stderr, "compare: invalid semver:", args[0])
+			fmt.Fprintf(os.Stderr, "%s: invalid semver: %s", op, args[0])
 		}
 		return ExitInvalidSemver
 	}
 	v2, err := semver.Parse(v2s)
 	if err != nil {
 		if !quiet {
-			fmt.Fprintln(os.Stderr, "compare: invalid semver:", args[1])
+			fmt.Fprintf(os.Stderr, "%s: invalid semver: %s", op, args[1])
 		}
 		return ExitInvalidSemver
 	}
@@ -82,7 +82,7 @@ func compareCmd(op string, args []string) int {
 func validCmd(args []string) int {
 	if len(args) < 1 {
 		if !quiet {
-			fmt.Fprintln(os.Stderr, "valid: require at least one version")
+			fmt.Fprintln(os.Stderr, "valid: requires at least one version")
 		}
 		return ExitBadArgs
 	}
@@ -99,18 +99,18 @@ func validCmd(args []string) int {
 }
 
 type CLI struct {
-	Quiet       bool     `short:"q" help:"suppress non-result output"`
-	StripPrefix bool     `name:"strip-prefix" help:"strip 'v' prefix when parsing/printing"`
-	AddPrefix   bool     `name:"add-prefix" help:"add 'v' prefix when printing"`
-	Eq          EqCmd    `cmd:"" help:"test that v1 and v2 are equal"`
-	Ne          NeCmd    `cmd:"" help:"test that v1 and v2 are not equal"`
-	Lt          LtCmd    `cmd:"" help:"test that v1 is lower than v2"`
-	Le          LeCmd    `cmd:"" help:"test that v1 is lower or equal to v2"`
-	Gt          GtCmd    `cmd:"" help:"test that v1 is higher than v2"`
-	Ge          GeCmd    `cmd:"" help:"test that v1 is higher or equal to v2"`
-	Valid       ValidCmd `cmd:"" help:"validate one or more versions"`
-	Inc         IncCmd   `cmd:"" help:"increment a version"`
-	Sort        SortCmd  `cmd:"" help:"sort versions (stdin or args)"`
+	Quiet       bool     `short:"q" help:"Suppress non-result output."`
+	StripPrefix bool     `name:"strip-prefix" help:"Strip 'v' prefix when parsing/printing."`
+	AddPrefix   bool     `name:"add-prefix" help:"Add 'v' prefix when printing."`
+	Eq          EqCmd    `cmd:"" help:"Test that v1 and v2 are equal."`
+	Ne          NeCmd    `cmd:"" help:"Test that v1 and v2 are not equal."`
+	Lt          LtCmd    `cmd:"" help:"Test that v1 is lower than v2."`
+	Le          LeCmd    `cmd:"" help:"Test that v1 is lower or equal to v2."`
+	Gt          GtCmd    `cmd:"" help:"Test that v1 is higher than v2."`
+	Ge          GeCmd    `cmd:"" help:"Test that v1 is higher or equal to v2."`
+	Valid       ValidCmd `cmd:"" help:"Validate one or more versions."`
+	Inc         IncCmd   `cmd:"" help:"Increment a version."`
+	Sort        SortCmd  `cmd:"" help:"Sort versions (stdin or args)."`
 }
 
 // individual compare subcommands
@@ -159,9 +159,9 @@ func (v *ValidCmd) Run() error { return exitError{validCmd(v.Args)} }
 
 // inc command
 type IncCmd struct {
-	Patch bool   `name:"patch" help:"increment patch (default)"`
-	Minor bool   `name:"minor" help:"increment minor"`
-	Major bool   `name:"major" help:"increment major"`
+	Patch bool   `name:"patch" help:"Increment patch (default)."`
+	Minor bool   `name:"minor" help:"Increment minor."`
+	Major bool   `name:"major" help:"Increment major."`
 	Arg   string `arg:"" name:"version" required:""`
 }
 
@@ -264,7 +264,7 @@ func (s *SortCmd) Run() error {
 // execute builds and runs the kong parser for given args and returns an exit code
 func execute(args []string) int {
 	var cli CLI
-	parser, err := kong.New(&cli, kong.Name("semvertool"), kong.Description("compare, validate, increment, and sort semantic versions"))
+	parser, err := kong.New(&cli, kong.Name("semvertool"), kong.Description("Compare, validate, increment, and sort semantic versions."))
 	if err != nil {
 		fmt.Fprintln(os.Stderr, "Error creating CLI:", err)
 		return ExitBadArgs
@@ -285,7 +285,7 @@ func execute(args []string) int {
 	addPref = cli.AddPrefix
 	if stripPref && addPref {
 		if !quiet {
-			fmt.Fprintln(os.Stderr, "--strip-prefix and --add-prefix are mutually exclusive")
+			fmt.Fprintln(os.Stderr, "--strip-prefix and --add-prefix are mutually exclusive.")
 		}
 		return ExitBadArgs
 	}
