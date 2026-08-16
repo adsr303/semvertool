@@ -39,7 +39,7 @@ func TestCompareOperators_PositiveAndNegative(t *testing.T) {
 			t.Fatalf("expected invalid semver exit for malformed input, got %d", code)
 		}
 	})
-	if !strings.Contains(stderr, "compare: invalid semver: 1.2") {
+	if !strings.Contains(stderr, "eq: invalid semver: 1.2") {
 		t.Fatalf("expected stderr to mention invalid semver, got: %s", stderr)
 	}
 
@@ -49,7 +49,7 @@ func TestCompareOperators_PositiveAndNegative(t *testing.T) {
 			t.Fatalf("expected non-zero exit for missing args, got 0")
 		}
 	})
-	if !strings.Contains(stderr, "compare: require two version arguments") {
+	if !strings.Contains(stderr, "eq: requires two version arguments") {
 		t.Fatalf("expected stderr to mention missing args, got: %s", stderr)
 	}
 }

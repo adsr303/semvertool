@@ -118,44 +118,44 @@ type EqCmd struct {
 	Args []string `arg:"" name:"versions" help:"v1 v2"`
 }
 
-func (c *EqCmd) Run() error { return exitError{compareCmd("eq", c.Args)} }
+func (c *EqCmd) Run() error { return errorIfNotExitOK(compareCmd("eq", c.Args)) }
 
 type NeCmd struct {
 	Args []string `arg:"" name:"versions" help:"v1 v2"`
 }
 
-func (c *NeCmd) Run() error { return exitError{compareCmd("ne", c.Args)} }
+func (c *NeCmd) Run() error { return errorIfNotExitOK(compareCmd("ne", c.Args)) }
 
 type LtCmd struct {
 	Args []string `arg:"" name:"versions" help:"v1 v2"`
 }
 
-func (c *LtCmd) Run() error { return exitError{compareCmd("lt", c.Args)} }
+func (c *LtCmd) Run() error { return errorIfNotExitOK(compareCmd("lt", c.Args)) }
 
 type LeCmd struct {
 	Args []string `arg:"" name:"versions" help:"v1 v2"`
 }
 
-func (c *LeCmd) Run() error { return exitError{compareCmd("le", c.Args)} }
+func (c *LeCmd) Run() error { return errorIfNotExitOK(compareCmd("le", c.Args)) }
 
 type GtCmd struct {
 	Args []string `arg:"" name:"versions" help:"v1 v2"`
 }
 
-func (c *GtCmd) Run() error { return exitError{compareCmd("gt", c.Args)} }
+func (c *GtCmd) Run() error { return errorIfNotExitOK(compareCmd("gt", c.Args)) }
 
 type GeCmd struct {
 	Args []string `arg:"" name:"versions" help:"v1 v2"`
 }
 
-func (c *GeCmd) Run() error { return exitError{compareCmd("ge", c.Args)} }
+func (c *GeCmd) Run() error { return errorIfNotExitOK(compareCmd("ge", c.Args)) }
 
 // valid command
 type ValidCmd struct {
 	Args []string `arg:"" name:"versions" help:"versions to validate"`
 }
 
-func (v *ValidCmd) Run() error { return exitError{validCmd(v.Args)} }
+func (v *ValidCmd) Run() error { return errorIfNotExitOK(validCmd(v.Args)) }
 
 // inc command
 type IncCmd struct {
@@ -306,5 +306,12 @@ func main() {
 
 // exitError allows RunE to signal an integer exit code without exiting the process
 type exitError struct{ code int }
+
+func errorIfNotExitOK(code int) error {
+	if code != ExitOK {
+		return exitError{code}
+	}
+	return nil
+}
 
 func (e exitError) Error() string { return fmt.Sprintf("exit %d", e.code) }
