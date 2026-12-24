@@ -13,22 +13,23 @@ jobs:
       matrix:
         goos: [linux, darwin, windows]
         goarch: [amd64, arm64]
+        go-version: ['1.26', '1.27']
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - name: Set up Go
-        uses: actions/setup-go@v4
+        uses: actions/setup-go@v7
         with:
-          go-version: '1.20'
+          go-version: ${{ matrix.go-version }}
       - name: Build
         env:
           GOOS: ${{ matrix.goos }}
           GOARCH: ${{ matrix.goarch }}
         run: |
-          out=semvertool-${{ matrix.goos }}-${{ matrix.goarch }}
+          out=semvertool-go${{ matrix.go-version }}-${{ matrix.goos }}-${{ matrix.goarch }}
           if [ "$GOOS" = "windows" ]; then out="$out.exe"; fi
           go build -o "$out" ./cmd
       - name: Upload artifact
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
-          name: semvertool-${{ matrix.goos }}-${{ matrix.goarch }}
-          path: semvertool-${{ matrix.goos }}-${{ matrix.goarch }}
+          name: semvertool-go${{ matrix.go-version }}-${{ matrix.goos }}-${{ matrix.goarch }}
+          path: semvertool-go${{ matrix.go-version }}-${{ matrix.goos }}-${{ matrix.goarch }}*
