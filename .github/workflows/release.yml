@@ -27,7 +27,7 @@ jobs:
         run: |
           out=semvertool-go${{ matrix.go-version }}-${{ matrix.goos }}-${{ matrix.goarch }}
           if [ "$GOOS" = "windows" ]; then out="$out.exe"; fi
-          go build -o "$out" ./cmd
+          go build -o "$out" .
       - name: Upload artifact
         uses: actions/upload-artifact@v7
         with:
